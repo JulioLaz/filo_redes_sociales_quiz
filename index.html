@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CHRONOS QUIZ — Filosofía, Redes Sociales y Post-verdad</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050a0e; --bg2:#0a1520; --bg3:#0f1e2e;
+  --gold:#ffb300; --gold2:#ff8c00;
+  --cyan:#00e5ff; --green:#00ff88; --red:#ff3b5c;
+  --purple:#b44fff; --white:#f0f8ff; --dim:#8aa0b0;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--white);font-family:'Share Tech Mono',monospace;position:relative;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);pointer-events:none;z-index:9999;}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.particle{position:fixed;width:4px;height:4px;border-radius:50%;animation:rise linear forwards;pointer-events:none;z-index:1;}
+@keyframes rise{0%{transform:translateY(100vh) scale(1);opacity:1;}100%{transform:translateY(-10vh) scale(0);opacity:0;}}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;z-index:10;overflow-y:auto;}
+.screen.active{display:flex;}
+
+/* INTRO */
+#screen-intro{background:radial-gradient(ellipse 80% 70% at 50% 40%,#0a1a2a 0%,var(--bg) 70%);}
+.intro-badge{font-family:'Press Start 2P',monospace;font-size:.5rem;letter-spacing:.3em;color:var(--cyan);margin-bottom:1.5rem;border:1px solid var(--cyan);padding:.4rem .8rem;text-transform:uppercase;opacity:.8;}
+.intro-title{font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,3.5vw,1.2rem);color:var(--gold);line-height:1.7;text-align:center;text-shadow:0 0 30px var(--gold2),0 0 60px rgba(255,179,0,.3);margin-bottom:.6rem;}
+.intro-sub{font-family:'Orbitron',sans-serif;font-size:.85rem;color:var(--cyan);letter-spacing:.15em;text-align:center;margin-bottom:1.5rem;opacity:.8;}
+.intro-greek{font-size:.85rem;letter-spacing:.35em;color:var(--gold2);margin-bottom:2rem;text-align:center;opacity:.7;}
+.intro-desc{font-size:1rem;color:#aabbc8;text-align:center;max-width:500px;line-height:1.9;margin-bottom:2.5rem;}
+
+/* BOTONES */
+.btn{font-family:'Orbitron',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;border:none;cursor:pointer;padding:.9rem 2.2rem;transition:all .15s;}
+.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 20px var(--gold),0 0 40px rgba(255,179,0,.3);}
+.btn-primary:active{transform:translateY(0);}
+.btn-outline{background:transparent;color:var(--cyan);border:1px solid var(--cyan);}
+.btn-outline:hover{background:rgba(0,229,255,.1);}
+.btn-ghost{background:transparent;color:var(--dim);border:1px solid #1a2a3a;font-size:.6rem;}
+.btn-ghost:hover{color:var(--white);border-color:var(--dim);}
+
+/* REGISTRO */
+#screen-registro{background:rgba(5,10,14,.97);}
+.reg-title{font-family:'Press Start 2P',monospace;font-size:.75rem;color:var(--gold);margin-bottom:2rem;text-align:center;line-height:1.9;}
+.reg-form{display:flex;flex-direction:column;gap:1rem;width:100%;max-width:400px;}
+.reg-label{font-size:.7rem;color:var(--cyan);letter-spacing:.2em;margin-bottom:.3rem;}
+.reg-input{background:var(--bg2);border:1px solid #1a2a3a;color:var(--white);font-family:'Share Tech Mono',monospace;font-size:.95rem;padding:.75rem .9rem;width:100%;outline:none;transition:border-color .2s;}
+.reg-input:focus{border-color:var(--gold);}
+.reg-hint{font-size:.65rem;color:var(--dim);text-align:center;margin-top:.5rem;}
+
+/* SELECTOR ALUMNOS */
+.alumno-search-wrap{width:100%;margin-bottom:.6rem;}
+.alumno-list{width:100%;max-height:220px;overflow-y:auto;border:1px solid #1a2a3a;background:var(--bg2);margin-bottom:.8rem;}
+.alumno-item{padding:.65rem .9rem;cursor:pointer;font-size:.9rem;color:#c8d8e4;border-bottom:1px solid #0d1e2d;transition:background .12s;display:flex;justify-content:space-between;align-items:center;}
+.alumno-item:last-child{border-bottom:none;}
+.alumno-item:hover{background:rgba(0,229,255,.07);color:var(--white);}
+.alumno-item.selected{background:rgba(255,179,0,.1);border-left:3px solid var(--gold);color:var(--gold);}
+.alumno-item .alumno-dni{font-size:.65rem;color:var(--dim);white-space:nowrap;margin-left:.5rem;}
+.alumno-item.selected .alumno-dni{color:var(--gold2);}
+.alumno-loading{padding:1rem;text-align:center;color:var(--dim);font-size:.8rem;letter-spacing:.1em;}
+
+/* NIVEL */
+#screen-nivel{background:radial-gradient(ellipse 80% 70% at 50% 40%,#0a1a2a 0%,var(--bg) 70%);}
+.nivel-title{font-family:'Press Start 2P',monospace;font-size:.75rem;color:var(--gold);margin-bottom:.5rem;text-align:center;line-height:1.9;}
+.nivel-player{font-size:.75rem;color:var(--cyan);margin-bottom:2rem;text-align:center;}
+.nivel-cards{display:flex;flex-direction:column;gap:1rem;width:100%;max-width:440px;}
+.nivel-card{background:var(--bg2);border:1px solid #1a2a3a;padding:1.2rem 1.5rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.nivel-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.nivel-card.novato::before{background:var(--green);}
+.nivel-card.guerra::before{background:var(--gold);}
+.nivel-card.sabio::before{background:var(--red);}
+.nivel-card:hover{transform:translateX(4px);}
+.nivel-card:hover.novato{border-color:var(--green);box-shadow:0 0 15px rgba(0,255,136,.15);}
+.nivel-card:hover.guerra{border-color:var(--gold);box-shadow:0 0 15px rgba(255,179,0,.15);}
+.nivel-card:hover.sabio{border-color:var(--red);box-shadow:0 0 15px rgba(255,59,92,.15);}
+.nivel-name{font-family:'Orbitron',sans-serif;font-size:.75rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;margin-bottom:.4rem;}
+.nivel-card.novato .nivel-name{color:var(--green);}
+.nivel-card.guerra .nivel-name{color:var(--gold);}
+.nivel-card.sabio .nivel-name{color:var(--red);}
+.nivel-desc{font-size:.85rem;color:#7a9aaf;line-height:1.7;}
+.nivel-info{font-size:.6rem;color:var(--dim);margin-top:.5rem;letter-spacing:.1em;}
+
+/* JUEGO */
+#screen-juego{background:var(--bg);justify-content:flex-start;padding:1rem;}
+.hud{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;}
+.hud-score{font-family:'Orbitron',sans-serif;font-size:.8rem;font-weight:900;color:var(--gold);}
+.hud-nivel{font-size:.6rem;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;}
+.hud-combo{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--purple);min-width:90px;text-align:right;}
+.timer-bar-wrap{width:100%;max-width:620px;height:4px;background:#0a1520;margin-bottom:1rem;}
+.timer-bar{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .1s linear;}
+.q-num{font-size:.7rem;color:var(--dim);letter-spacing:.2em;margin-bottom:.6rem;width:100%;max-width:620px;}
+.q-text{font-family:'Orbitron',sans-serif;font-size:clamp(.85rem,2.5vw,1.05rem);color:var(--white);line-height:1.75;margin-bottom:1.2rem;width:100%;max-width:620px;min-height:70px;letter-spacing:1px;}
+.opciones{display:flex;flex-direction:column;gap:.65rem;width:100%;max-width:620px;}
+.opcion{background:var(--bg2);border:1px solid #1a2a3a;padding:.85rem 1.1rem;cursor:pointer;font-size:1rem;color:#c8d8e4;line-height:1.6;transition:all .15s;display:flex;align-items:flex-start;gap:.8rem;text-align:left;}
+.opcion-letra{font-family:'Orbitron',sans-serif;font-size:.65rem;font-weight:700;color:var(--dim);min-width:18px;flex-shrink:0;padding-top:2px;}
+.opcion:hover:not(.disabled){border-color:var(--cyan);color:var(--white);box-shadow:0 0 10px rgba(0,229,255,.1);}
+.opcion.correcta{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.05);}
+.opcion.correcta .opcion-letra{color:var(--green);}
+.opcion.incorrecta{border-color:var(--red);color:var(--red);background:rgba(255,59,92,.05);}
+.opcion.incorrecta .opcion-letra{color:var(--red);}
+.opcion.disabled{cursor:default;}
+.feedback{width:100%;max-width:620px;font-size:.8rem;min-height:44px;margin-top:.6rem;padding:.55rem .8rem;line-height:1.7;border-left:3px solid transparent;transition:all .3s;}
+.feedback.ok{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.05);}
+.feedback.err{border-color:var(--red);color:var(--red);background:rgba(255,59,92,.05);}
+.combo-popup{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);font-family:'Press Start 2P',monospace;font-size:.75rem;color:var(--purple);text-shadow:0 0 20px var(--purple);pointer-events:none;z-index:9000;animation:comboPop .6s ease forwards;}
+@keyframes comboPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5);}40%{opacity:1;transform:translate(-50%,-50%) scale(1.2);}70%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(-50%,-70%) scale(.9);}}
+
+/* RESULTADO */
+#screen-resultado{background:radial-gradient(ellipse 80% 70% at 50% 30%,#0a1a2a 0%,var(--bg) 70%);}
+.res-title{font-family:'Press Start 2P',monospace;font-size:clamp(.65rem,2.5vw,.95rem);color:var(--gold);text-align:center;line-height:1.9;margin-bottom:.3rem;text-shadow:0 0 20px var(--gold2);}
+.res-player{font-size:1rem;color:var(--cyan);text-align:center;margin-bottom:1.5rem;}
+.res-score-big{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(2rem,8vw,3.5rem);color:var(--gold);text-align:center;margin-bottom:.3rem;text-shadow:0 0 30px var(--gold2);}
+.res-rank{font-family:'Press Start 2P',monospace;font-size:.6rem;text-align:center;margin-bottom:1.5rem;letter-spacing:.15em;}
+.res-stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%;max-width:380px;margin-bottom:1.5rem;}
+.res-stat{background:var(--bg2);border:1px solid #1a2a3a;padding:.75rem;text-align:center;}
+.res-stat-val{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;color:var(--cyan);}
+.res-stat-lbl{font-size:.7rem;color:var(--dim);letter-spacing:.15em;margin-top:.2rem;}
+.envio-status{font-size:.85rem;color:var(--dim);text-align:center;margin-bottom:.8rem;min-height:18px;letter-spacing:.1em;}
+.res-btns{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;}
+.dots-row{display:flex;gap:.35rem;justify-content:center;margin-bottom:.8rem;width:100%;max-width:620px;flex-wrap:wrap;}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);transition:background .3s;}
+.dot.ok{background:var(--green);}
+.dot.err{background:var(--red);}
+.dot.cur{background:var(--gold);box-shadow:0 0 6px var(--gold);}
+
+@media(max-width:420px){.intro-title{font-size:.75rem;}.q-text{font-size:.9rem;}.opcion{font-size:.9rem;padding:.7rem .85rem;}.res-score-big{font-size:2rem;}}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--dim);}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="screen-intro" class="screen active">
+  <div class="intro-badge">⚡ Unidad I · Tema 1.5</div>
+  <div class="intro-title">Filosofía, Redes Sociales<br>y Post-verdad<br>— QUIZ —</div>
+  <div class="intro-sub">Byung-Chul Han · Burbujas · Post-verdad</div>
+  <div class="intro-greek">RENDIMIENTO · ALGORITMO · VERDAD</div>
+  <div class="intro-desc">
+    La sociedad del rendimiento, las burbujas algorítmicas y la
+    crisis de la verdad en la era digital. ¿Qué tiene para decir
+    la filosofía ante TikTok, Instagram y las fake news?
+  </div>
+  <button class="btn btn-primary" onclick="irA('screen-registro')">▶ COMENZAR</button>
+  <div style="margin-top:1rem;">
+    <a href="content.html" style="font-size:.7rem;color:var(--dim);text-decoration:none;letter-spacing:.1em;">
+      📖 Ir a la lectura del tema →
+    </a>
+  </div>
+</div>
+
+<!-- REGISTRO -->
+<div id="screen-registro" class="screen">
+  <div class="reg-title">IDENTIFICACIÓN<br>DEL FILÓSOFO</div>
+  <div class="reg-form">
+    <div class="alumno-search-wrap">
+      <div class="reg-label">// BUSCÁ TU APELLIDO</div>
+      <input class="reg-input" id="reg-search" type="text" placeholder="Escribí tu apellido..." autocomplete="off" oninput="filtrarAlumnos()">
+    </div>
+    <div class="alumno-list" id="alumno-list">
+      <div class="alumno-loading">⟳ CARGANDO LISTADO...</div>
+    </div>
+    <div id="dni-wrap" style="display:none;">
+      <div class="reg-label">// INGRESÁ TU DNI</div>
+      <input class="reg-input" id="reg-dni" type="number" placeholder="Ej: 48123456" maxlength="10"
+             oninput="limpiarErrorDni()" onkeydown="if(event.key==='Enter') guardarRegistro()">
+      <div id="dni-error" style="font-size:.7rem;color:var(--red);min-height:1.2rem;margin-top:.35rem;letter-spacing:.05em;"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-ingresar" onclick="guardarRegistro()" style="opacity:.4;pointer-events:none;">INGRESAR →</button>
+    <div class="reg-hint">Seleccioná tu nombre y verificá con tu DNI.</div>
+  </div>
+</div>
+
+<!-- NIVEL -->
+<div id="screen-nivel" class="screen">
+  <div class="nivel-title">ELEGÍ TU<br>DIFICULTAD</div>
+  <div class="nivel-player" id="nivel-player-name"></div>
+  <div style="font-family:'Orbitron',sans-serif;font-size:.65rem;color:var(--gold);letter-spacing:.1em;text-align:center;margin-bottom:.8rem;border:1px solid var(--gold2);padding:.5rem 1rem;opacity:.85;max-width:440px;">⚠ COMPLETÁ LOS 3 NIVELES PARA REGISTRAR TU CALIFICACIÓN</div>
+  <div class="nivel-cards">
+    <div class="nivel-card novato" onclick="iniciarJuego('novato')">
+      <div class="nivel-name">⚡ APRENDIZ — Conceptos Básicos</div>
+      <div class="nivel-desc">8 preguntas · 20 segundos cada una<br>Han, burnout, burbuja algorítmica, post-verdad</div>
+      <div class="nivel-info">// DIFICULTAD BÁSICA · TIMER MODERADO</div>
+    </div>
+    <div class="nivel-card guerra" onclick="iniciarJuego('guerra')">
+      <div class="nivel-name">⚔ FILÓSOFO — Análisis Digital</div>
+      <div class="nivel-desc">10 preguntas · 15 segundos cada una<br>Echo chambers, identidad digital, violencia neuronal</div>
+      <div class="nivel-info">// DIFICULTAD MEDIA · TIMER AJUSTADO</div>
+    </div>
+    <div class="nivel-card sabio" onclick="iniciarJuego('sabio')">
+      <div class="nivel-name">🔥 SABIO — Crítica y Síntesis</div>
+      <div class="nivel-desc">10 preguntas · 10 segundos cada una<br>Han vs Foucault, democracia, vita contemplativa</div>
+      <div class="nivel-info">// DIFICULTAD ALTA · TIMER EXIGENTE</div>
+    </div>
+  </div>
+</div>
+
+<!-- JUEGO -->
+<div id="screen-juego" class="screen">
+  <div class="hud">
+    <div class="hud-score" id="hud-score">000000</div>
+    <div class="hud-nivel" id="hud-nivel">APRENDIZ</div>
+    <div class="hud-combo" id="hud-combo"></div>
+  </div>
+  <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+  <div class="dots-row" id="dots-row"></div>
+  <div class="q-num" id="q-num">PREGUNTA 1 / 8</div>
+  <div class="q-text" id="q-text"></div>
+  <div class="opciones" id="opciones"></div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<!-- RESULTADO -->
+<div id="screen-resultado" class="screen">
+  <div class="res-title" id="res-title">RESULTADO FINAL</div>
+  <div class="res-player" id="res-player"></div>
+  <div class="res-score-big" id="res-score-big">0</div>
+  <div class="res-rank" id="res-rank"></div>
+  <div class="res-stats">
+    <div class="res-stat"><div class="res-stat-val" id="res-correctas">0</div><div class="res-stat-lbl">CORRECTAS</div></div>
+    <div class="res-stat"><div class="res-stat-val" id="res-pct">0%</div><div class="res-stat-lbl">PRECISIÓN</div></div>
+    <div class="res-stat"><div class="res-stat-val" id="res-combo">x0</div><div class="res-stat-lbl">MAX COMBO</div></div>
+    <div class="res-stat"><div class="res-stat-val" id="res-tiempo">0s</div><div class="res-stat-lbl">TIEMPO TOTAL</div></div>
+  </div>
+  <div class="envio-status" id="envio-status"></div>
+  <div class="res-btns">
+    <button class="btn btn-outline" onclick="irNivel()">↩ CAMBIAR NIVEL</button>
+    <button class="btn btn-primary" onclick="reiniciarMismoNivel()">↺ REPETIR</button>
+    <button class="btn btn-ghost" onclick="irA('screen-intro')">⌂ INICIO</button>
+  </div>
+</div>
+
+<script>
+// ══ BANCO DE PREGUNTAS ════════════════════════════════════════════════════════
+const BANCO = {
+
+novato: [
+  {
+    p:"¿Quién es Byung-Chul Han y cuál es su campo filosófico principal?",
+    o:["Físico alemán especialista en inteligencia artificial","Filósofo surcoreano-alemán que analiza la sociedad contemporánea y digital","Sociólogo francés creador del concepto de post-verdad","Psicólogo estadounidense especialista en redes sociales"],
+    c:1,
+    exp:"Byung-Chul Han (1959) es un filósofo surcoreano-alemán que diagnostica las patologías de la sociedad contemporánea: el rendimiento, la transparencia, el cansancio y los efectos de la digitalización."
+  },
+  {
+    p:"¿Cómo llama Byung-Chul Han a la sociedad actual donde cada individuo se autoexige al máximo?",
+    o:["Sociedad disciplinaria","Sociedad del espectáculo","Sociedad del rendimiento","Sociedad de la vigilancia"],
+    c:2,
+    exp:"Han llama 'sociedad del rendimiento' a la actual: ya no hay un jefe externo que nos obliga, sino que cada uno se convierte en su propio explotador bajo el imperativo de 'poder' y 'optimizarse' constantemente."
+  },
+  {
+    p:"¿Qué es una 'burbuja algorítmica' en redes sociales?",
+    o:["Un virus informático que bloquea ciertas páginas web","Un entorno digital donde solo vemos contenidos que refuerzan nuestras ideas previas","Un sistema de pago para acceder a contenidos premium","Una técnica para detectar información falsa en internet"],
+    c:1,
+    exp:"La burbuja algorítmica es el entorno personalizado que crean los algoritmos mostrando solo lo que ya nos gusta. Refuerza nuestras creencias y nos aísla de perspectivas diferentes."
+  },
+  {
+    p:"¿Qué es la 'post-verdad'?",
+    o:["Una verdad descubierta después de mucho tiempo de investigación","Un fenómeno donde las emociones y creencias tienen más peso que los hechos reales","La versión definitiva y comprobada de la verdad científica","El proceso de verificar noticias antes de publicarlas"],
+    c:1,
+    exp:"Post-verdad describe el contexto donde las apelaciones emocionales y las creencias personales influyen más en la opinión pública que los hechos objetivos verificables."
+  },
+  {
+    p:"¿Qué es el 'burnout' según la perspectiva de Han?",
+    o:["Un tipo de virus que afecta a las computadoras","Una enfermedad infecciosa propia del siglo XXI","El agotamiento total producido por la autoexigencia excesiva en la sociedad del rendimiento","Una forma de meditación budista para recuperar energía"],
+    c:2,
+    exp:"El burnout (síndrome del trabajador quemado) es para Han la enfermedad característica de la sociedad del rendimiento: el agotamiento extremo producido no por un jefe externo sino por la presión de superarse a uno mismo sin límite."
+  },
+  {
+    p:"¿Qué son las 'fake news'?",
+    o:["Noticias de entretenimiento sin relevancia política","Informaciones falsas o distorsionadas que se difunden como si fueran verdaderas","Noticias muy antiguas que ya no son relevantes","Noticias de fuentes extranjeras que no son confiables"],
+    c:1,
+    exp:"Las fake news son informaciones falsas, manipuladas o descontextualizadas que se presentan como noticias reales. En la era digital se difunden viralmente y son difíciles de distinguir de la información verdadera."
+  },
+  {
+    p:"¿Qué es la 'identidad digital'?",
+    o:["El número de usuarios registrados en una red social","La representación de uno mismo que construimos en el mundo virtual","La contraseña y datos de seguridad de nuestras cuentas","La velocidad de conexión a internet de cada persona"],
+    c:1,
+    exp:"La identidad digital es la representación de uno mismo que construimos en el entorno virtual: qué publicamos, qué 'likeamos', cómo nos presentamos. Puede diferir significativamente de la identidad offline."
+  },
+  {
+    p:"¿Cuál es el imperativo central de la sociedad del rendimiento según Han?",
+    o:["'Obedece o serás castigado'","'Trabaja en equipo por el bien común'","'Podés hacerlo. Sé tu mejor versión. No hay límites'","'La tecnología resolverá todos los problemas humanos'"],
+    c:2,
+    exp:"Han identifica el imperativo: 'Yes, we can' / 'Podés hacer todo'. Ya no hay prohibición externa sino una positividad tóxica que nos lleva a autoexplotarnos en busca de rendimiento y optimización permanentes."
+  }
+],
+
+guerra: [
+  {
+    p:"¿Cómo distingue Han la 'sociedad disciplinaria' de Foucault de su propia 'sociedad del rendimiento'?",
+    o:["No hay diferencia: son el mismo concepto con distintos nombres","La disciplinaria usa la prohibición y el castigo; la del rendimiento usa la positividad y la autoexplotación","La disciplinaria es propia del siglo XX; la del rendimiento es la sociedad medieval","La disciplinaria libera al individuo; la del rendimiento lo encarcela físicamente"],
+    c:1,
+    exp:"Foucault describe una sociedad de la prohibición, el deber y el castigo. Han argumenta que la sociedad actual ya no necesita un vigilante externo: el individuo se convierte en su propio explotador bajo la ilusión de libertad."
+  },
+  {
+    p:"¿Qué entiende Han por 'violencia neuronal'?",
+    o:["La violencia física que produce la tecnología en el cuerpo humano","La presión excesiva de rendimiento que destruye la psique desde adentro","Los virus informáticos que atacan los sistemas neurológicos artificiales","La manipulación de la mente mediante publicidad en redes sociales"],
+    c:1,
+    exp:"La violencia neuronal es una violencia sistémica e invisible: no viene de afuera (como el látigo del amo) sino de la presión interna de autoexigencia. Produce depresión, ansiedad y burnout sin un agresor identificable."
+  },
+  {
+    p:"¿Qué es una 'cámara de eco' (echo chamber) en términos filosófico-sociales?",
+    o:["Un estudio de grabación profesional para artistas","Un espacio digital donde solo circulan ideas que ya compartimos, amplificando y radicalizando nuestras creencias","Un sistema de vigilancia que monitorea las conversaciones privadas","Una técnica de debate donde se repiten los argumentos del adversario"],
+    c:1,
+    exp:"La cámara de eco es el entorno (online y offline) donde nuestras ideas rebotan y se amplifican sin contradictores. Los algoritmos la potencian: nos muestran solo lo que ya creemos, radicalizando las posiciones."
+  },
+  {
+    p:"¿Cómo funcionan los algoritmos de recomendación en relación al pensamiento crítico?",
+    o:["Fomentan el pensamiento crítico mostrando siempre distintas perspectivas","Debilitan el pensamiento crítico mostrando solo lo que confirma nuestras creencias previas","No tienen ningún efecto sobre la forma de pensar de las personas","Mejoran el pensamiento al mostrar los contenidos más rigurosos académicamente"],
+    c:1,
+    exp:"Los algoritmos de recomendación están diseñados para maximizar el tiempo en la plataforma, no para informarnos mejor. Al mostrar solo lo que genera reacción y confirma nuestras ideas, erosionan el pensamiento crítico."
+  },
+  {
+    p:"¿Qué es el 'sesgo de confirmación' y cómo se relaciona con las burbujas?",
+    o:["La tendencia a buscar y recordar información que confirma lo que ya creemos","La capacidad de confirmar hechos verificando múltiples fuentes","El proceso de corrección de errores que usan los medios de comunicación","La tendencia de los algoritmos a mostrar únicamente noticias positivas"],
+    c:0,
+    exp:"El sesgo de confirmación es una tendencia cognitiva natural: preferimos información que valida lo que ya creemos. Los algoritmos lo amplifican masivamente, haciendo que nuestra visión del mundo sea cada vez más estrecha."
+  },
+  {
+    p:"¿Qué relación tiene la post-verdad con la democracia según la filosofía política contemporánea?",
+    o:["La post-verdad fortalece la democracia al permitir más libertad de expresión","La post-verdad la debilita: la democracia necesita ciudadanos informados con datos reales para decidir","La post-verdad es neutral respecto a los sistemas políticos","La post-verdad solo afecta a las dictaduras, no a las democracias"],
+    c:1,
+    exp:"La democracia deliberativa necesita ciudadanos que compartan un piso mínimo de hechos para debatir. La post-verdad destruye ese piso común: cuando cada sector tiene 'sus propios hechos', el debate racional se vuelve imposible."
+  },
+  {
+    p:"¿Qué es el 'yo-empresa' en el diagnóstico de Han sobre la sociedad del rendimiento?",
+    o:["Una empresa familiar gestionada por el grupo familiar","La forma en que cada individuo se gestiona como si fuera una empresa, optimizando su 'marca personal'","Un tipo de empresa tecnológica que usa inteligencia artificial","El modelo económico de las grandes corporaciones digitales"],
+    c:1,
+    exp:"El 'yo-empresa' describe al individuo que se trata a sí mismo como un negocio: optimiza su tiempo, su imagen en LinkedIn, su 'marca personal'. Ya no tiene vida: tiene un perfil que gestionar y una productividad que aumentar."
+  },
+  {
+    p:"¿Cómo se construye la identidad en redes sociales según el análisis filosófico contemporáneo?",
+    o:["La identidad digital refleja fielmente la identidad real sin distorsiones","Se construye performativamente: publicando, curating y presentando una versión deseada de uno mismo","Las redes sociales no tienen ningún efecto sobre la construcción de identidad","La identidad en redes es siempre más auténtica que la offline"],
+    c:1,
+    exp:"La identidad digital se construye como una performance: elegimos qué mostrar, qué ocultar, cómo presentarnos. Esto genera una brecha entre el yo real y el yo digital, con efectos sobre la autoestima y la autenticidad."
+  },
+  {
+    p:"¿Qué propone Han como alternativa al imperativo del rendimiento?",
+    o:["Abandonar completamente la tecnología y vivir en el campo","Recuperar la capacidad de la vita contemplativa: el silencio, el aburrimiento productivo, la contemplación","Trabajar más eficientemente usando mejores herramientas tecnológicas","Crear leyes que limiten el uso de redes sociales por ley"],
+    c:1,
+    exp:"Han propone recuperar la vita contemplativa: la capacidad de estar sin hacer, de aburrirse, de contemplar. El aburrimiento profundo no es un problema a resolver con el celular: es el estado del que puede surgir la creatividad genuina."
+  },
+  {
+    p:"¿Cómo analiza Han la 'transparencia total' de las redes sociales?",
+    o:["La transparencia total es siempre positiva: elimina la corrupción y la mentira","La transparencia total destruye la intimidad y convierte todo en espectáculo y mercancía","La transparencia solo afecta a figuras públicas, no a personas comunes","La transparencia fortalece las relaciones interpersonales haciéndolas más honestas"],
+    c:1,
+    exp:"Para Han, la transparencia total es una forma de violencia. La intimidad, el misterio y la alteridad son necesarios para las relaciones humanas genuinas. Cuando todo se vuelve visible y medible, las personas se convierten en datos."
+  }
+],
+
+sabio: [
+  {
+    p:"¿Cómo se relaciona la sociedad del rendimiento de Han con el neoliberalismo económico?",
+    o:["No hay relación: son fenómenos completamente independientes","El neoliberalismo crea las condiciones: convierte la autoexplotación en libertad y el fracaso personal en responsabilidad individual","El neoliberalismo combate la sociedad del rendimiento al proteger los derechos laborales","Han critica el neoliberalismo por ser demasiado restrictivo con la libertad individual"],
+    c:1,
+    exp:"Han muestra que el neoliberalismo transforma la estructura del poder: en lugar de un jefe que te obliga, internalizas el mandato. 'Emprenderte a ti mismo' es la formulación neoliberal del autoexplotador voluntario que cree que es libre."
+  },
+  {
+    p:"¿En qué se diferencia el análisis del poder de Han respecto a Foucault?",
+    o:["Son idénticos: Han copia directamente el análisis de Foucault sin modificarlo","Foucault analiza el poder como prohibición y vigilancia externa; Han ve un poder positivo que opera mediante la autoexigencia interna","Foucault analiza la era digital; Han analiza las sociedades medievales","Han critica a Foucault por considerar que el poder es siempre represivo"],
+    c:1,
+    exp:"Foucault (siglo XX) describe el biopoder y la vigilancia disciplinaria. Han sostiene que ese modelo ya no describe la actualidad: el poder ahora es 'positivo', opera mediante el 'puedes' en lugar del 'debes', y produce agotamiento en lugar de represión."
+  },
+  {
+    p:"¿Por qué la 'sociedad de la transparencia' de Han puede ser una forma de control social?",
+    o:["La transparencia libera siempre al individuo y elimina el control social","Cuando todo es visible y cuantificable, se elimina la privacidad y la alteridad, convirtiendo las personas en perfiles de datos controlables","La transparencia solo afecta a los políticos y empresarios, no a los ciudadanos comunes","Han defiende la transparencia total como ideal filosófico y político"],
+    c:1,
+    exp:"Para Han, la transparencia total elimina la negatividad necesaria para la vida humana: el secreto, la vergüenza, la intimidad. Al volverse todo transparente y cuantificable, las personas se convierten en perfiles optimizables y controlables sin necesidad de represión explícita."
+  },
+  {
+    p:"¿Qué relación hay entre la post-verdad y el relativismo epistemológico?",
+    o:["La post-verdad es una consecuencia directa del relativismo filosófico clásico de los sofistas","Aunque superficialmente similares, difieren: el relativismo es una posición filosófica reflexiva; la post-verdad es manipulación emocional de masas","Son idénticos: todo relativismo lleva necesariamente a la post-verdad","El relativismo epistemológico combate y elimina la post-verdad"],
+    c:1,
+    exp:"El relativismo filosófico (Protágoras, postmodernismo) es una posición teórica sobre el conocimiento. La post-verdad es un fenómeno político-mediático de manipulación emocional. El peligro es confundirlos: usar el relativismo como excusa para rechazar cualquier verdad factual."
+  },
+  {
+    p:"¿Puede existir autenticidad en la identidad digital según la filosofía existencial?",
+    o:["Sí, la identidad digital es siempre más auténtica porque no tiene las inhibiciones sociales del mundo offline","Es problemático: la identidad digital tiende a la performance y la curación de imagen, dificultando la autenticidad existencial","La autenticidad es irrelevante en el mundo digital ya que todos son perfiles, no personas","No: la filosofía existencial rechaza completamente el mundo digital como inauténtico"],
+    c:1,
+    exp:"Desde el existencialismo (Heidegger, Sartre), la autenticidad requiere hacerse cargo de la propia existencia sin máscaras. Las redes sociales incentivan estructuralmente la performance: optimizar la imagen para maximizar likes. Esto genera una existencia 'de cara a los otros' que dificulta la autenticidad."
+  },
+  {
+    p:"¿Cómo afectan las burbujas algorítmicas a la democracia deliberativa en sentido habermasiano?",
+    o:["Las burbujas fortalecen la democracia al crear comunidades más cohesionadas y comprometidas","Las burbujas destruyen las condiciones de posibilidad del debate racional: sin un espacio público compartido, la deliberación democrática se fragmenta","Las burbujas son neutrales respecto a la democracia: solo afectan el entretenimiento","Habermas apoya las burbujas como forma de proteger las minorías en el debate público"],
+    c:1,
+    exp:"La democracia deliberativa de Habermas necesita un espacio público donde ciudadanos con distintas perspectivas debaten racionalmente. Las burbujas algorítmicas fragmentan ese espacio: cada grupo vive en su propio ecosistema informativo, haciendo imposible el diálogo genuino."
+  },
+  {
+    p:"¿Qué significa recuperar la 'vita contemplativa' en el contexto de la sociedad del rendimiento?",
+    o:["Adoptar una religión contemplativa como el budismo zen o el misticismo cristiano","Recuperar la capacidad de estar sin producir: el silencio, la atención profunda, el pensamiento que no genera resultados inmediatos","Trabajar más horas pero con mayor eficiencia mediante técnicas de productividad","Retirarse completamente del mundo digital y social para vivir en aislamiento"],
+    c:1,
+    exp:"Hannah Arendt distinguía vita activa (hacer, producir) y vita contemplativa (pensar, contemplar). Han recupera esta distinción: la hiperactividad digital destruye la capacidad contemplativa, que es la base del pensamiento profundo, la creatividad genuina y la filosofía."
+  },
+  {
+    p:"¿Puede la filosofía como disciplina dar una respuesta efectiva a la crisis de la post-verdad?",
+    o:["No: la filosofía es inútil frente a los problemas tecnológicos concretos","Sí: la filosofía aporta herramientas para distinguir verdad de opinión, analizar argumentos y detectar manipulación emocional","La filosofía solo puede describir el problema, no resolverlo de ninguna manera","La respuesta filosófica a la post-verdad es aceptar el relativismo total"],
+    c:1,
+    exp:"La filosofía aporta epistemología (¿qué es conocimiento y cómo lo distinguimos de la creencia?), lógica (¿cuándo un argumento es válido?), y ética (¿qué responsabilidad tienen los medios y las plataformas?). No es una solución tecnológica sino una formación del pensamiento crítico."
+  },
+  {
+    p:"¿Cuál es la paradoja central del cansancio en la sociedad del rendimiento según Han?",
+    o:["La gente se cansa porque trabaja demasiado, y la solución es descansar más","El individuo se cansa precisamente porque cree ser libre: la autoexplotación agota más que la explotación externa porque no tiene límites","La sociedad del rendimiento elimina el cansancio mediante la tecnología","El cansancio en Han es siempre positivo: es señal de productividad y éxito"],
+    c:1,
+    exp:"La paradoja: la sociedad disciplinaria tenía límites claros (el amo pone un tope a la explotación para preservar al esclavo). En la sociedad del rendimiento, el explotador y el explotado son la misma persona, por lo que no hay límite: el yo se agota a sí mismo hasta el burnout sin resistencia posible."
+  },
+  {
+    p:"Síntesis: ¿cuál es el aporte específicamente filosófico al análisis de las redes sociales y la post-verdad?",
+    o:["La filosofía no tiene nada específico que agregar a lo que ya dicen la sociología y la psicología","La filosofía aporta el análisis de los fundamentos: qué es la verdad, qué es el poder, qué es la identidad, cuáles son las condiciones de posibilidad de una vida auténtica en la era digital","La filosofía solo puede historizar el problema comparándolo con épocas anteriores","El aporte filosófico se limita a proponer leyes éticas para regular las redes sociales"],
+    c:1,
+    exp:"La filosofía va a los fundamentos: interroga los conceptos básicos (verdad, identidad, libertad, poder) que otros saberes presuponen. Ante las redes sociales, no pregunta solo 'cómo funcionan' sino '¿qué tipo de sujeto producen?' y '¿qué forma de vida hacen posible o imposible?'"
+  }
+]
+
+};
+
+// ══ CONFIG ════════════════════════════════════════════════════════════════════
+const GAS_URL    = 'https://script.google.com/macros/s/AKfycbxHuPBB9MW0pMXNh-i8m48T3DFULKKAMxdu6lzkYRPO20JSPp4OCInpMrKDWrzDhHnN/exec';
+const SHEETS_CSV = 'https://docs.google.com/spreadsheets/d/1ejFhrVdkjLVwlPp74EoK_J4wRANXo46KIKQk7iyga6E/export?format=csv&gid=1287444107';
+const QUIZ_TEMA  = 5;
+const QUIZ_UNIDAD = 1;
+const LS_KEY     = 'chronos_redes_jugador_v2';
+
+// Lista local de respaldo
+const ALUMNOS_LOCAL = [
+  { dni:'49343611', full:'ANDRADE Lucas Fabricio' },
+  { dni:'49504986', full:'CABRAL Abigail Milagros' },
+  { dni:'48957389', full:'ARGAÑARAZ Mia Constanza' },
+  { dni:'49208638', full:'DIAZ Tomas Leonel' },
+  { dni:'49343771', full:'DIAZ Juan Antonio' },
+  { dni:'48284385', full:'FERNANDEZ Julio' },
+  { dni:'49343439', full:'GALVAN Ana Lucia' },
+  { dni:'49208888', full:'GARNICA Rubi' },
+  { dni:'48419018', full:'GRAMAJO Angel Leonel' },
+  { dni:'48999999', full:'ISNARDO Benjamin' },
+  { dni:'49444129', full:'JUAREZ Luz Tamara' },
+  { dni:'49150607', full:'MANSILLA PEREA Eunice Jazmin' },
+  { dni:'47148074', full:'PACHECO Braian Benjamin' },
+  { dni:'49209782', full:'SIMON Marisol Alejandra' },
+  { dni:'48346305', full:'TORRES Nahuel Agustin' },
+  { dni:'11111111', full:'X-PROFE Julio Lazarte' },
+];
+
+let jugador          = { dni:'', nombre:'', apellido:'' };
+let alumnoSeleccionado = null;
+let alumnos          = [];
+let nivelActual      = '';
+let preguntas        = [];
+let qIdx=0, score=0, combo=0, maxCombo=0, correctas=0, cntAgotado=0;
+let timerInterval=null, timerSeg=0;
+let tiempoInicio=null, tiempoTotal=0;
+let respuestas=[];
+const TIEMPOS     = {novato:20,guerra:15,sabio:10};
+const PUNTOS_BASE = {novato:100,guerra:150,sabio:200};
+
+// ══ ALUMNOS ══════════════════════════════════════════════════════════════════
+async function cargarAlumnos(){
+  try {
+    const r = await fetch(SHEETS_CSV);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const txt = await r.text();
+    const rows = txt.trim().split('\n').slice(1); // saltar header
+    alumnos = rows.map(row=>{
+      const cols = row.split(',');
+      const dni  = (cols[0]||'').trim().replace(/"/g,'');
+      const full = (cols[1]||'').trim().replace(/"/g,'');
+      return {dni, full};
+    }).filter(a=>a.dni && a.full);
+    if(alumnos.length === 0) throw new Error('Vacío');
+  } catch(e) {
+    console.warn('[Quiz] Sheets falló, usando lista local:', e.message);
+    alumnos = ALUMNOS_LOCAL;
+  }
+  renderAlumnos(alumnos);
+}
+
+function renderAlumnos(lista){
+  const ul = document.getElementById('alumno-list');
+  if(lista.length === 0){
+    ul.innerHTML = '<div class="alumno-loading">Sin resultados</div>';
+    return;
+  }
+  ul.innerHTML = lista.map(a=>`
+    <div class="alumno-item" data-dni="${a.dni}" onclick="seleccionarAlumno('${a.dni}','${a.full.replace(/'/g,"\\'")}')">
+      <span>${a.full}</span>
+      <span class="alumno-dni">${a.dni}</span>
+    </div>`).join('');
+}
+
+function filtrarAlumnos(){
+  const q = document.getElementById('reg-search').value.trim().toLowerCase();
+  if(!q){ renderAlumnos(alumnos); return; }
+  renderAlumnos(alumnos.filter(a=>a.full.toLowerCase().includes(q)));
+}
+
+function seleccionarAlumno(dni, full){
+  alumnoSeleccionado = {dni, full};
+  document.querySelectorAll('.alumno-item').forEach(el=>{
+    el.classList.toggle('selected', el.dataset.dni === dni);
+  });
+  document.getElementById('dni-wrap').style.display = 'block';
+  document.getElementById('reg-dni').value = '';
+  document.getElementById('dni-error').textContent = '';
+  const btn = document.getElementById('btn-ingresar');
+  btn.style.opacity = '1'; btn.style.pointerEvents = 'auto';
+}
+
+function limpiarErrorDni(){
+  document.getElementById('dni-error').textContent = '';
+}
+
+function guardarRegistro(){
+  if(!alumnoSeleccionado){ alert('Seleccioná tu nombre de la lista.'); return; }
+  const dniIngresado = document.getElementById('reg-dni').value.trim();
+  if(!dniIngresado){ document.getElementById('dni-error').textContent = '⚠ Ingresá tu DNI'; return; }
+  if(dniIngresado !== alumnoSeleccionado.dni){
+    document.getElementById('dni-error').textContent = '✗ DNI incorrecto para este alumno';
+    crearParticulas('#ff3b5c',4); return;
+  }
+  const partes = alumnoSeleccionado.full.split(' ');
+  const apellido = partes[0] || '';
+  const nombre   = partes.slice(1).join(' ') || alumnoSeleccionado.full;
+  jugador = {dni:dniIngresado, nombre, apellido, full:alumnoSeleccionado.full};
+  localStorage.setItem(LS_KEY, JSON.stringify({...jugador, alumno:alumnoSeleccionado}));
+  _setNivelPlayerName();
+  irA('screen-nivel');
+}
+
+function _setNivelPlayerName(){
+  document.getElementById('nivel-player-name').textContent =
+    `// ${jugador.full ? jugador.full.toUpperCase() : (jugador.apellido+' '+jugador.nombre).toUpperCase()} · DNI ${jugador.dni}`;
+}
+
+// ══ NAVEGACIÓN ═══════════════════════════════════════════════════════════════
+function irA(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function irNivel(){ clearInterval(timerInterval); irA('screen-nivel'); }
+function reiniciarMismoNivel(){ iniciarJuego(nivelActual); }
+
+// ══ JUEGO ═════════════════════════════════════════════════════════════════════
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-.5); }
+
+function iniciarJuego(nivel){
+  nivelActual=nivel;
+  preguntas=shuffle(BANCO[nivel]);
+  qIdx=0;score=0;combo=0;maxCombo=0;correctas=0;cntAgotado=0;respuestas=[];
+  tiempoInicio=Date.now();
+  document.getElementById('hud-nivel').textContent={novato:'APRENDIZ',guerra:'FILÓSOFO',sabio:'SABIO'}[nivel];
+  actualizarScore(); renderDots();
+  irA('screen-juego'); mostrarPregunta();
+}
+
+function renderDots(){
+  const row=document.getElementById('dots-row'); row.innerHTML='';
+  preguntas.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i===0?' cur':''); d.id='dot-'+i; row.appendChild(d);
+  });
+}
+function actualizarDot(idx,tipo){
+  const d=document.getElementById('dot-'+idx); if(!d)return;
+  d.className='dot '+tipo;
+  const next=document.getElementById('dot-'+(idx+1));
+  if(next) next.className='dot cur';
+}
+function mostrarPregunta(){
+  clearInterval(timerInterval);
+  const q=preguntas[qIdx]; const total=preguntas.length;
+  document.getElementById('q-num').textContent=`PREGUNTA ${qIdx+1} / ${total}`;
+  document.getElementById('q-text').textContent=q.p;
+  document.getElementById('feedback').textContent='';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('hud-combo').textContent=combo>1?`x${combo} COMBO`:'';
+  const letras=['A','B','C','D']; const cont=document.getElementById('opciones'); cont.innerHTML='';
+  q.o.forEach((op,i)=>{
+    const div=document.createElement('div'); div.className='opcion';
+    div.innerHTML=`<span class="opcion-letra">${letras[i]}</span><span>${op}</span>`;
+    div.onclick=()=>responder(i,div); cont.appendChild(div);
+  }); iniciarTimer();
+}
+function iniciarTimer(){
+  const seg=TIEMPOS[nivelActual]; timerSeg=seg;
+  const bar=document.getElementById('timer-bar');
+  bar.style.width='100%'; bar.style.background='linear-gradient(90deg,var(--cyan),var(--green))';
+  timerInterval=setInterval(()=>{
+    timerSeg-=.1; const pct=Math.max(0,(timerSeg/seg)*100);
+    bar.style.width=pct+'%';
+    if(pct<30) bar.style.background='linear-gradient(90deg,var(--gold2),var(--red))';
+    else if(pct<60) bar.style.background='linear-gradient(90deg,var(--gold),var(--gold2))';
+    if(timerSeg<=0){clearInterval(timerInterval);tiempoAgotado();}
+  },100);
+}
+function tiempoAgotado(){
+  deshabilitarOpciones();combo=0;cntAgotado++;
+  document.getElementById('hud-combo').textContent='';
+  mostrarFeedback(false,`⏱ TIEMPO AGOTADO — ${preguntas[qIdx].exp}`);
+  actualizarDot(qIdx,'err');
+  respuestas.push({ok:false,tiempo:TIEMPOS[nivelActual]});
+  setTimeout(()=>avanzar(),2400);
+}
+function responder(idx,el){
+  clearInterval(timerInterval); deshabilitarOpciones();
+  const q=preguntas[qIdx]; const tiempoUsado=TIEMPOS[nivelActual]-timerSeg;
+  const esCorrecto=idx===q.c;
+  document.querySelectorAll('.opcion')[q.c].classList.add('correcta');
+  if(!esCorrecto) el.classList.add('incorrecta');
+  if(esCorrecto){
+    correctas++;combo++; if(combo>maxCombo) maxCombo=combo;
+    const bonusTiempo=Math.round((timerSeg/TIEMPOS[nivelActual])*50);
+    const bonusCombo=combo>1?Math.round(PUNTOS_BASE[nivelActual]*0.2*(combo-1)):0;
+    const pts=PUNTOS_BASE[nivelActual]+bonusTiempo+bonusCombo;
+    score+=pts; actualizarScore();
+    if(combo>=3) showCombo(`🔥 x${combo} COMBO! +${pts}`);
+    crearParticulas(combo>=3?'#b44fff':'#00ff88',combo>=3?12:6);
+    mostrarFeedback(true,`+${pts} pts · ${q.exp}`);
+    actualizarDot(qIdx,'ok');
+  } else {
+    combo=0; document.getElementById('hud-combo').textContent='';
+    mostrarFeedback(false,`✗ INCORRECTO — ${q.exp}`);
+    actualizarDot(qIdx,'err');
+  }
+  respuestas.push({ok:esCorrecto,tiempo:tiempoUsado.toFixed(1)});
+  setTimeout(()=>avanzar(),esCorrecto?1600:2600);
+}
+function deshabilitarOpciones(){ document.querySelectorAll('.opcion').forEach(o=>o.classList.add('disabled')); }
+function mostrarFeedback(ok,txt){ const fb=document.getElementById('feedback'); fb.textContent=txt; fb.className='feedback '+(ok?'ok':'err'); }
+function actualizarScore(){ document.getElementById('hud-score').textContent=String(score).padStart(6,'0'); }
+function avanzar(){ qIdx++; if(qIdx<preguntas.length) mostrarPregunta(); else finJuego(); }
+
+function finJuego(){
+  tiempoTotal=Math.round((Date.now()-tiempoInicio)/1000);
+  const total=preguntas.length; const pct=Math.round((correctas/total)*100);
+  let rango,color;
+  if(pct>=90){rango='⚡ CRÍTICO DIGITAL MAESTRO';color=getCSSVar('--gold');}
+  else if(pct>=70){rango='📱 FILÓSOFO DE LA ERA DIGITAL';color=getCSSVar('--green');}
+  else if(pct>=50){rango='🔍 ANALISTA DE POST-VERDAD';color=getCSSVar('--cyan');}
+  else{rango='💡 DESPERTANDO DEL ALGORITMO';color=getCSSVar('--dim');}
+  document.getElementById('res-title').textContent='QUIZ COMPLETADO';
+  document.getElementById('res-player').textContent=`${jugador.full||jugador.apellido+' '+jugador.nombre} · DNI ${jugador.dni}`;
+  document.getElementById('res-score-big').textContent=score.toLocaleString();
+  document.getElementById('res-rank').style.color=color;
+  document.getElementById('res-rank').textContent=rango;
+  document.getElementById('res-correctas').textContent=`${correctas}/${total}`;
+  document.getElementById('res-pct').textContent=`${pct}%`;
+  document.getElementById('res-combo').textContent=`x${maxCombo}`;
+  document.getElementById('res-tiempo').textContent=`${tiempoTotal}s`;
+  irA('screen-resultado'); enviarResultado(pct,rango);
+}
+function getCSSVar(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+// ══ ENVÍO ════════════════════════════════════════════════════════════════════
+function enviarResultado(pct,rango){
+  const st=document.getElementById('envio-status'); st.textContent='⟳ ENVIANDO RESULTADOS...';
+  const total=preguntas.length; const incorrectas=total-correctas-cntAgotado;
+  const UMBRAL={novato:60,guerra:70,sabio:80};
+  const pctAprobacion=UMBRAL[nivelActual]??60;
+  const aprobado=pct>=pctAprobacion?'SÍ':'NO';
+  const payload={
+    tipo:'quiz',
+    dni:jugador.dni, nombre:jugador.nombre, apellido:jugador.apellido,
+    nivel:{novato:1,guerra:2,sabio:3}[nivelActual],
+    score, precision:pct, pctAprobacion, aprobado,
+    correctas, incorrectas, tiempoAgotado:cntAgotado, maxCombo, tiempoTotal, rango,
+    quiz:'Filosofía, Redes Sociales y Post-verdad',
+    unidad:QUIZ_UNIDAD, tema:QUIZ_TEMA,
+    timestamp:new Date().toLocaleString('es-AR')
+  };
+  fetch(GAS_URL,{method:'POST',body:JSON.stringify(payload)})
+    .then(r=>r.json())
+    .then(()=>{st.textContent='✓ RESULTADO REGISTRADO';})
+    .catch(()=>{st.textContent='— Sin conexión · Resultado local';});
+}
+
+// ══ EFECTOS ══════════════════════════════════════════════════════════════════
+function showCombo(txt){ const el=document.createElement('div'); el.className='combo-popup'; el.textContent=txt; document.body.appendChild(el); setTimeout(()=>el.remove(),1400); }
+function crearParticulas(color,n){ for(let i=0;i<n;i++) setTimeout(()=>{ const p=document.createElement('div'); p.className='particle'; p.style.left=Math.random()*100+'vw'; p.style.background=color; p.style.boxShadow=`0 0 6px ${color}`; p.style.animationDuration=(2+Math.random()*3)+'s'; p.style.animationDelay=Math.random()*0.4+'s'; document.body.appendChild(p); setTimeout(()=>p.remove(),5000); },i*80); }
+
+// ══ INIT ═════════════════════════════════════════════════════════════════════
+(function init(){
+  const d = JSON.parse(localStorage.getItem(LS_KEY)||'null');
+  if(d && d.dni){
+    jugador=d; alumnoSeleccionado=d.alumno||{dni:d.dni, full:d.full||d.apellido+' '+d.nombre};
+    _setNivelPlayerName();
+    document.getElementById('dni-wrap').style.display='block';
+    document.getElementById('reg-dni').value=d.dni;
+    const btn=document.getElementById('btn-ingresar');
+    btn.style.opacity='1'; btn.style.pointerEvents='auto';
+  }
+  cargarAlumnos();
+})();
+</script>
+</body>
+</html>
